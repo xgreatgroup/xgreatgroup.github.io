@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solicitar Cadastro — XGreat Social Automation</title>
+<style>
+  :root {
+    --bg: #F1F5F9; --dark: #0B0B0F; --red: #E51A2E; --cyan: #00D4FF;
+    --text: #0F172A; --muted: #64748B; --border: #CBD5E1; --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+  .topbar {
+    background: var(--dark); color: #fff; min-height: 64px; padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-bottom: 2px solid var(--red);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 18px; letter-spacing: 0.3px; }
+  .brand-dot { width: 12px; height: 12px; border-radius: 3px; background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .top-link { color: #94A3B8; text-decoration: none; font-size: 13px; font-weight: 600; }
+  .top-link:hover { color: #fff; }
+
+  .layout {
+    max-width: 1040px; margin: 32px auto; padding: 0 20px 48px;
+    display: grid; grid-template-columns: 350px 1fr; gap: 28px; align-items: start;
+  }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; margin-top: 20px; } }
+
+  .left-box {
+    background: var(--dark); color: #fff; border-radius: 16px; padding: 28px;
+    border: 1px solid #1E293B; box-shadow: 0 10px 25px rgba(11,11,15,0.18);
+  }
+  .pill-fast {
+    display: inline-block; background: rgba(0,212,255,0.15); color: var(--cyan);
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .left-box h1 { font-size: 24px; font-weight: 800; line-height: 1.25; margin-bottom: 12px; }
+  .left-box p { font-size: 13px; color: #CBD5E1; line-height: 1.55; margin-bottom: 22px; }
+  .step-item { display: flex; gap: 12px; margin-bottom: 16px; align-items: flex-start; }
+  .step-ic {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff;
+    font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-item strong { display: block; font-size: 13px; color: #fff; }
+  .step-item span { font-size: 12px; color: #94A3B8; line-height: 1.4; }
+
+  .card {
+    background: var(--card); border: 1px solid #E2E8F0; border-radius: 16px; padding: 28px;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+  }
+  .card-h { font-size: 20px; font-weight: 800; color: var(--dark); margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+  .field input, .field textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px 13px;
+    font-size: 14px; color: var(--text); background: #F8FAFC; outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--red); background: #fff; }
+  .field textarea { min-height: 82px; resize: vertical; line-height: 1.45; }
+
+  .drop {
+    border: 1.5px dashed #94A3B8; border-radius: 12px; padding: 18px; background: #F8FAFC;
+    text-align: center; margin-bottom: 16px; cursor: pointer; transition: all .15s;
+  }
+  .drop:hover, .drop.drag { border-color: var(--red); background: #FFF5F6; }
+  .drop strong { display: block; font-size: 13px; color: var(--text); margin-bottom: 3px; }
+  .drop span { font-size: 12px; color: var(--muted); }
+  .file-list { margin-top: 10px; text-align: left; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .file-chip {
+    background: #fff; border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 10px; font-size: 11px; font-weight: 600; color: #334155;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .file-chip button { border: none; background: none; color: var(--red); cursor: pointer; font-weight: 800; }
+
+  .btn {
+    width: 100%; background: var(--red); color: #fff; border: none; border-radius: 10px;
+    padding: 14px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(229,26,46,0.3); transition: opacity .15s;
+  }
+  .btn:hover { opacity: .93; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .alert { padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .alert.err { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; display: block; }
+  .success-box { text-align: center; padding: 24px 10px; display: none; }
+  .success-ic {
+    width: 56px; height: 56px; border-radius: 50%; background: #DCFCE7; color: #166534;
+    font-size: 28px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px;
+  }
+  .success-box h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .success-box p { font-size: 14px; color: #475569; line-height: 1.5; max-width: 440px; margin: 0 auto 18px; }
+  .btn-out {
+    background: #fff; color: var(--dark); border: 1px solid var(--border);
+    border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div> XGREAT SOCIAL</div>
+    <a class="top-link" href="https://xgreat.com.br/" target="_blank" rel="noopener">xgreat.com.br</a>
+  </header>
+
+  <main class="layout">
+    <aside class="left-box">
+      <div class="pill-fast">⚡ MENOS DE 1 MINUTO</div>
+      <h1>Deixe a configuração com o time XGreat</h1>
+      <p>Você só precisa enviar o básico da sua empresa. Nossa equipe analisa seu Instagram e seu material para configurar tudo sob medida.</p>
+
+      <div class="step-item">
+        <div class="step-ic">1</div>
+        <div><strong>Você envia o básico</strong><span>Instagram, contato e sua logo (se tiver à mão).</span></div>
+      </div>
+      <div class="step-item">
+        <div class="step-ic">2</div>
+        <div><strong>Time XGreat analisa e configura</strong><span>Definimos paleta de cores, estilo visual, voz da narração e linha editorial.</span></div>
+      </div>
+      <div class="step-item" style="margin-bottom:0;">
+        <div class="step-ic">3</div>
+        <div><strong>Você aprova no celular</strong><span>Recebe os Reels prontos no Telegram e publica somente após o seu ok.</span></div>
+      </div>
+    </aside>
+
+    <section class="card">
+      <div id="form-view">
+        <div class="card-h">Solicitar Ativação da Conta</div>
+        <div class="card-sub">Preencha apenas 6 campos rápidos — o restante a equipe XGreat faz para você.</div>
+
+        <div id="err-box" class="alert"></div>
+
+        <form id="onboarding-form">
+          <div class="row">
+            <div class="field">
+              <label for="name">Nome da Empresa / Marca *</label>
+              <input id="name" name="name" type="text" required placeholder="Ex.: Restaurante Bella Massa" maxlength="100">
+            </div>
+            <div class="field">
+              <label for="instagram">Instagram da Empresa *</label>
+              <input id="instagram" name="instagram" type="text" required placeholder="Ex.: @suamarca" maxlength="80">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="contact_name">Seu Nome (Responsável) *</label>
+              <input id="contact_name" name="contact_name" type="text" required placeholder="Quem vai aprovar os vídeos" maxlength="100">
+            </div>
+            <div class="field">
+              <label for="contact_phone">WhatsApp / Telegram *</label>
+              <input id="contact_phone" name="contact_phone" type="tel" required placeholder="(11) 99999-9999" maxlength="40">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="website">Site, Cardápio ou Link do Google Drive com materiais (opcional)</label>
+            <input id="website" name="website" type="url" placeholder="https://..." maxlength="300">
+          </div>
+
+          <div class="field">
+            <label for="summary">Em 2 linhas, o que sua empresa vende e o que você mais quer destacar? *</label>
+            <textarea id="summary" name="summary" required maxlength="600" placeholder="Ex.: Somos uma casa de massas artesanais com delivery próprio. Queremos atrair mais pedidos no almoço executivo e combos de fim de semana."></textarea>
+          </div>
+
+          <div class="drop" id="dropzone">
+            <input id="files" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.zip" style="display:none">
+            <strong>📎 Anexar Logo e/ou Fotos de Produtos (opcional)</strong>
+            <span>Clique ou arraste arquivos aqui (PNG, JPG, PDF ou ZIP — até 5 arquivos de 5 MB)</span>
+            <div id="file-list" class="file-list"></div>
+          </div>
+
+          <button id="submit-btn" type="submit" class="btn">Solicitar Cadastro e Análise da Equipe XGreat →</button>
+          <div class="note">Após o envio, nossa equipe recebe seu pedido no Painel Admin e entra em contato para ativar sua conta.</div>
+        </form>
+      </div>
+
+      <div id="success-view" class="success-box">
+        <div class="success-ic">✓</div>
+        <h2>Solicitação enviada com sucesso!</h2>
+        <p id="success-msg">Recebemos os dados da sua marca. Nossa equipe XGreat vai analisar seu Instagram e material para configurar sua conta e entrar em contato pelo WhatsApp/Telegram.</p>
+        <button class="btn-out" onclick="location.reload()">Enviar outra solicitação</button>
+      </div>
+    </section>
+  </main>
+
+<script>
+const ONBOARDING_URL = 'https://antigravity-project-n8n.yeb6bs.easypanel.host/webhook/social/onboarding';
+const MAX_FILES = 5;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+let selectedFiles = [];
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('files');
+const fileList = document.getElementById('file-list');
+const errBox = document.getElementById('err-box');
+const submitBtn = document.getElementById('submit-btn');
+
+dropzone.addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') fileInput.click();
+});
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault(); dropzone.classList.remove('drag');
+  addFiles(Array.from(e.dataTransfer.files || []));
+});
+fileInput.addEventListener('change', () => {
+  addFiles(Array.from(fileInput.files || []));
+  fileInput.value = '';
+});
+
+function showErr(msg) {
+  errBox.textContent = msg;
+  errBox.className = 'alert err';
+}
+function clearErr() {
+  errBox.className = 'alert';
+  errBox.textContent = '';
+}
+
+function addFiles(incoming) {
+  clearErr();
+  for (const f of incoming) {
+    if (selectedFiles.length >= MAX_FILES) {
+      showErr(`Limite de ${MAX_FILES} arquivos por envio.`);
+      break;
+    }
+    if (f.size > MAX_FILE_BYTES) {
+      showErr(`O arquivo "${f.name}" excede 5 MB. Envie um link do Google Drive se for maior.`);
+      continue;
+    }
+    selectedFiles.push(f);
+  }
+  renderFiles();
+}
+
+function removeFile(idx) {
+  selectedFiles.splice(idx, 1);
+  renderFiles();
+}
+
+function renderFiles() {
+  fileList.innerHTML = selectedFiles.map((f, i) => `
+    <span class="file-chip">${f.name} (${(f.size/1024).toFixed(0)} KB)
+      <button type="button" onclick="removeFile(${i})" title="Remover">×</button>
+    </span>
+  `).join('');
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      resolve(res.includes(',') ? res.split(',')[1] : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('onboarding-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearErr();
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Enviando solicitação...';
+
+  try {
+    const attachments = [];
+    for (const f of selectedFiles) {
+      const b64 = await fileToBase64(f);
+      const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const isLogo = /logo/i.test(safeName) || safeName.toLowerCase().endsWith('.png');
+      attachments.push({
+        filename: safeName,
+        category: isLogo ? 'brand' : 'photos',
+        content_b64: b64
+      });
+    }
+
+    const payload = {
+      name: document.getElementById('name').value.trim(),
+      instagram: document.getElementById('instagram').value.trim(),
+      contact_name: document.getElementById('contact_name').value.trim(),
+      contact_phone: document.getElementById('contact_phone').value.trim(),
+      website: document.getElementById('website').value.trim(),
+      summary: document.getElementById('summary').value.trim(),
+      attachments
+    };
+
+    const resp = await fetch(ONBOARDING_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error(`Erro ao enviar (${resp.status}): ${txt.slice(0, 180)}`);
+    }
+
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('success-view').style.display = 'block';
+  } catch (err) {
+    showErr(err.message || 'Não foi possível enviar sua solicitação. Tente novamente em instantes.');
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Solicitar Cadastro e Análise da Equipe XGreat →';
+  }
+});
+</script>
+</body>
+</html>

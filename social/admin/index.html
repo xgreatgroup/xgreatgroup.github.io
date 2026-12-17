@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Admin — XGreat Social Automation</title>
+<style>
+  :root {
+    --bg: #F1F5F9; --dark: #0B0B0F; --red: #E51A2E; --cyan: #00D4FF;
+    --text: #0F172A; --muted: #64748B; --border: #E2E8F0; --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* Login Overlay */
+  .login-wrap {
+    position: fixed; inset: 0; background: rgba(11,11,15,0.92); z-index: 100;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-card {
+    background: #fff; width: 100%; max-width: 420px; border-radius: 16px; padding: 28px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .login-card h1 { font-size: 20px; font-weight: 800; color: var(--dark); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+  .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px; background: var(--dark); color: #CBD5E1; display: flex; flex-direction: column;
+    padding: 20px 14px; border-right: 1px solid #1E293B; flex-shrink: 0;
+  }
+  .logo { color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 10px; padding: 6px 10px 20px; border-bottom: 1px solid #1E293B; margin-bottom: 16px; }
+  .logo-sq { width: 12px; height: 12px; border-radius: 3px; background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .nav-item {
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; color: #94A3B8;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .nav-item.active { background: rgba(229,26,46,0.16); color: #fff; border-left: 3px solid var(--red); }
+  .pill { background: var(--red); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .pill.gray { background: #334155; }
+  .sidebar-foot { margin-top: auto; padding: 12px; background: #14141B; border-radius: 10px; font-size: 11px; color: #94A3B8; border: 1px solid #1E293B; }
+  .status-ok { color: #10B981; font-weight: 700; }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .header {
+    height: 64px; background: #fff; border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .search {
+    width: 340px; max-width: 100%; height: 36px; background: #F8FAFC; border: 1px solid #CBD5E1;
+    border-radius: 8px; padding: 0 12px; font-size: 13px; color: var(--text); outline: none;
+  }
+  .search:focus { border-color: var(--red); background: #fff; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .content { flex: 1; display: grid; grid-template-columns: 320px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
+  @media (max-width: 1000px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; flex-direction: row; align-items: center; gap: 10px; padding: 12px; }
+    .logo { border: none; margin: 0; padding: 0 8px; }
+    .sidebar-foot { display: none; }
+    .content { grid-template-columns: 1fr; }
+  }
+
+  .col-list { display: flex; flex-direction: column; gap: 10px; }
+  .sec-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .client-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04); transition: border-color .15s;
+  }
+  .client-card:hover { border-color: #94A3B8; }
+  .client-card.selected { border: 2px solid var(--red); background: #FFFBFB; }
+  .client-card.pending { border-left: 4px solid #F59E0B; }
+  .cc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .cc-name { font-weight: 700; font-size: 15px; color: var(--dark); }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .b-green { background: #DCFCE7; color: #166534; }
+  .b-amber { background: #FEF3C7; color: #92400E; }
+  .b-gray { background: #E2E8F0; color: #475569; }
+  .cc-meta { font-size: 12px; color: #475569; margin-bottom: 8px; }
+  .mini-dots { display: flex; gap: 5px; align-items: center; }
+  .mdot { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); }
+
+  .editor {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .ed-head {
+    padding: 16px 22px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #FAFBFC; flex-wrap: wrap;
+  }
+  .ed-title { font-size: 18px; font-weight: 800; color: var(--dark); }
+  .ed-sub { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 4px; padding: 10px 22px 0; border-bottom: 1px solid var(--border); background: #fff; overflow-x: auto; }
+  .tab { padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tab.active { color: var(--red); border-bottom-color: var(--red); }
+
+  .ed-body { padding: 20px 22px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--border); border-radius: 10px; padding: 16px; background: #F8FAFC; }
+  .panel h3 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px;
+    font-size: 13px; color: var(--text); background: #fff; outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--red); }
+  .field textarea { min-height: 68px; resize: vertical; }
+
+  .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .toggle-row input { width: 16px; height: 16px; accent-color: var(--red); }
+
+  .asset-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; margin-bottom: 8px; font-size: 12px;
+  }
+  .ed-foot {
+    padding: 14px 22px; border-top: 1px solid var(--border); background: #FAFBFC;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-green { background: #16A34A; color: #fff; }
+  .btn-out { background: #fff; color: var(--dark); border: 1px solid #CBD5E1; }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--dark); color: #fff;
+    padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25); display: none; z-index: 200; border-left: 4px solid var(--cyan);
+  }
+  .toast.err { border-left-color: var(--red); }
+  .pending-banner {
+    background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; padding: 12px 16px;
+    border-radius: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px;
+  }
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- Login Modal -->
+<div id="login-wrap" class="login-wrap">
+  <div class="login-card">
+    <h1><span class="logo-sq"></span> XGreat Admin</h1>
+    <p>Informe seu token de administrador para conectar à API do n8n. O token fica salvo apenas nesta aba (<code>sessionStorage</code>).</p>
+    <div class="field">
+      <label for="api-url">URL do Webhook Admin (n8n)</label>
+      <input id="api-url" type="url" value="https://antigravity-project-n8n.yeb6bs.easypanel.host/webhook/social/admin">
+    </div>
+    <div class="field">
+      <label for="admin-token">ADMIN_TOKEN *</label>
+      <input id="admin-token" type="password" placeholder="Cole seu token Bearer de administrador">
+    </div>
+    <div id="login-err" style="color:#B91C1C;font-size:12px;margin-bottom:10px;display:none;"></div>
+    <button id="login-btn" class="btn btn-red" style="width:100%;">Entrar no Painel →</button>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo"><div class="logo-sq"></div> XGREAT ADMIN</div>
+  <div class="nav-item active" data-filter="all" onclick="setFilter('all', this)">
+    <span>Todos os Clientes</span><span id="cnt-all" class="pill gray">0</span>
+  </div>
+  <div class="nav-item" data-filter="pending" onclick="setFilter('pending', this)">
+    <span>Solicitações Pendentes</span><span id="cnt-pending" class="pill">0</span>
+  </div>
+  <div class="nav-item" data-filter="active" onclick="setFilter('active', this)">
+    <span>Clientes Ativos</span><span id="cnt-active" class="pill gray">0</span>
+  </div>
+  <div class="nav-item" onclick="loadClients()"><span>↻ Recarregar Dados</span></div>
+  <div class="nav-item" onclick="logout()"><span>⏻ Sair / Trocar Token</span></div>
+
+  <div class="sidebar-foot">
+    <div>Backend: <strong>n8n Webhook API</strong></div>
+    <div style="margin-top:4px;">Status: <span class="status-ok">● Conectado</span></div>
+    <div style="margin-top:4px;">Host: xgreat.com.br</div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <header class="header">
+    <input id="search-input" class="search" type="search" placeholder="🔍 Buscar cliente por nome ou slug..." oninput="renderList()">
+    <div class="header-right">
+      <a href="../cadastro/" target="_blank" class="btn btn-out" style="text-decoration:none;">↗ Abrir Formulário Público</a>
+      <button class="btn btn-red" onclick="openNewClient()">+ Novo Cliente</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="col-list">
+      <div class="sec-label" id="list-label">Clientes (0)</div>
+      <div id="client-list"></div>
+    </div>
+
+    <div class="editor" id="editor-box">
+      <div class="empty">Selecione um cliente à esquerda para editar o perfil, assets, voz e limites.</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let API_URL = sessionStorage.getItem('xg_admin_url') || 'https://antigravity-project-n8n.yeb6bs.easypanel.host/webhook/social/admin';
+let ADMIN_TOKEN = sessionStorage.getItem('xg_admin_token') || '';
+let allClients = [];
+let currentFilter = 'all';
+let selectedClient = null;
+let selectedDetail = null;
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.style.display = 'block';
+  clearTimeout(window._t);
+  window._t = setTimeout(() => { el.style.display = 'none'; }, 3800);
+}
+
+async function apiCall(action, payload = {}) {
+  const resp = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + ADMIN_TOKEN
+    },
+    body: JSON.stringify({ action, ...payload })
+  });
+  if (resp.status === 401 || resp.status === 403) {
+    throw new Error('Token inválido ou sem permissão (401/403).');
+  }
+  const text = await resp.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  if (!resp.ok) throw new Error(data.message || data.error || `Erro HTTP ${resp.status}`);
+  return data;
+}
+
+document.getElementById('login-btn').addEventListener('click', async () => {
+  const url = document.getElementById('api-url').value.trim();
+  const tok = document.getElementById('admin-token').value.trim();
+  const err = document.getElementById('login-err');
+  err.style.display = 'none';
+  if (!tok) { err.textContent = 'Informe o ADMIN_TOKEN.'; err.style.display = 'block'; return; }
+  API_URL = url; ADMIN_TOKEN = tok;
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Validando acesso...';
+  try {
+    await loadClients();
+    sessionStorage.setItem('xg_admin_url', API_URL);
+    sessionStorage.setItem('xg_admin_token', ADMIN_TOKEN);
+    document.getElementById('login-wrap').style.display = 'none';
+  } catch (e) {
+    err.textContent = e.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar no Painel →';
+  }
+});
+
+function logout() {
+  sessionStorage.removeItem('xg_admin_token');
+  ADMIN_TOKEN = '';
+  document.getElementById('admin-token').value = '';
+  document.getElementById('login-wrap').style.display = 'flex';
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.nav-item[data-filter]').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderList();
+}
+
+async function loadClients() {
+  const res = await apiCall('list_clients');
+  allClients = Array.isArray(res.clients) ? res.clients : (Array.isArray(res) ? res : []);
+  document.getElementById('cnt-all').textContent = allClients.length;
+  document.getElementById('cnt-pending').textContent = allClients.filter(c => c.onboarding_status === 'pending').length;
+  document.getElementById('cnt-active').textContent = allClients.filter(c => c.active && !c.paused).length;
+  renderList();
+  if (selectedClient) {
+    const still = allClients.find(c => c.slug === selectedClient);
+    if (still) await selectClient(still.slug);
+  } else if (allClients.length > 0) {
+    await selectClient(allClients[0].slug);
+  }
+}
+
+function renderList() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const filtered = allClients.filter(c => {
+    if (currentFilter === 'pending' && c.onboarding_status !== 'pending') return false;
+    if (currentFilter === 'active' && !(c.active && !c.paused)) return false;
+    if (q && !(c.name || '').toLowerCase().includes(q) && !(c.slug || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('list-label').textContent = `Clientes (${filtered.length})`;
+  const box = document.getElementById('client-list');
+  if (!filtered.length) {
+    box.innerHTML = '<div class="empty" style="padding:24px 8px;">Nenhum cliente encontrado.</div>';
+    return;
+  }
+  box.innerHTML = filtered.map(c => {
+    const p = c.profile || {};
+    const pal = (p.visual && Array.isArray(p.visual.palette)) ? p.visual.palette : ['#0B0B0F', '#E51A2E'];
+    const voice = p.video?.narration?.voice || 'Sem narração';
+    const isPend = c.onboarding_status === 'pending';
+    const badge = isPend
+      ? '<span class="badge b-amber">Pendente</span>'
+      : (c.active && !c.paused ? '<span class="badge b-green">Ativo</span>' : '<span class="badge b-gray">Pausado</span>');
+    return `
+      <div class="client-card ${selectedClient === c.slug ? 'selected' : ''} ${isPend ? 'pending' : ''}" onclick="selectClient('${c.slug}')">
+        <div class="cc-top"><span class="cc-name">${esc(c.name)}</span>${badge}</div>
+        <div class="cc-meta">slug: <strong>${esc(c.slug)}</strong> • v${c.profile_version || 1} • ${esc(voice)}</div>
+        <div class="mini-dots">
+          ${pal.slice(0,4).map(col => `<span class="mdot" style="background:${esc(col)}"></span>`).join('')}
+          <span style="font-size:11px;color:#64748B;margin-left:6px;">$${Number(c.month_cost_usd || 0).toFixed(2)} / $${p.limits?.monthly_budget_usd || 30}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function selectClient(slug) {
+  selectedClient = slug;
+  renderList();
+  const ed = document.getElementById('editor-box');
+  ed.innerHTML = '<div class="empty">Carregando dados do cliente...</div>';
+  try {
+    const res = await apiCall('get_client', { client_slug: slug });
+    selectedDetail = res.client || res;
+    renderEditor();
+  } catch (e) {
+    ed.innerHTML = `<div class="empty" style="color:#B91C1C;">Erro ao carregar cliente: ${esc(e.message)}</div>`;
+  }
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function renderEditor() {
+  const c = selectedDetail;
+  const p = c.profile || {};
+  const vis = p.visual || {};
+  const vid = p.video || {};
+  const nar = vid.narration || {};
+  const lim = p.limits || {};
+  const pub = p.publishing || {};
+  const contact = c.contact_info || {};
+  const assets = Array.isArray(c.assets) ? c.assets : [];
+  const isPend = c.onboarding_status === 'pending';
+
+  const pronPairs = Object.entries(nar.pronunciation_map || {}).map(([k, v]) => `${k}=${v}`).join(', ');
+  const linksStr = Object.entries(p.content?.links || {}).map(([k, v]) => `${k}=${v}`).join('\n');
+
+  document.getElementById('editor-box').innerHTML = `
+    <div class="ed-head">
+      <div>
+        <div class="ed-title">${esc(c.name)} <span style="font-size:13px;font-weight:600;color:#64748B;">(${esc(c.slug)} • Perfil v${c.profile_version || 1})</span></div>
+        <div class="ed-sub">Gasto no mês: $${Number(c.month_cost_usd || 0).toFixed(2)} / $${lim.monthly_budget_usd || 30} • Windsor: ${esc(c.windsor_account_ref || pub.windsor_account_ref || 'PENDENTE')}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="badge ${isPend ? 'b-amber' : (c.active && !c.paused ? 'b-green' : 'b-gray')}">
+          ${isPend ? 'Pendente de Aprovação' : (c.active && !c.paused ? '● Ativo' : 'Pausado')}
+        </span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab(0, this)">Perfil & Marca</div>
+      <div class="tab" onclick="switchTab(1, this)">Assets & Arquivos (${assets.length})</div>
+      <div class="tab" onclick="switchTab(2, this)">Narração & Vídeo</div>
+      <div class="tab" onclick="switchTab(3, this)">Instagram & Limites</div>
+    </div>
+
+    <div class="ed-body">
+      ${isPend ? `
+        <div class="pending-banner">
+          <div><strong>Solicitação de Cadastro Pendente</strong> — Contato: ${esc(contact.contact_name || '-')} (${esc(contact.contact_phone || '-')}) • IG: ${esc(contact.instagram || '-')}</div>
+          <button class="btn btn-green btn-sm" onclick="approveClient()">✓ Aprovar & Ativar</button>
+        </div>
+      ` : ''}
+
+      <!-- TAB 0: Perfil & Marca -->
+      <div class="tab-pane active" id="pane-0">
+        <div class="grid2">
+          <div class="panel">
+            <h3>Identidade Visual</h3>
+            <div class="field"><label>Paleta de Cores (separadas por vírgula)</label><input id="f-palette" value="${esc((vis.palette || []).join(', '))}"></div>
+            <div class="field"><label>Cor de Destaque da Legenda (.ass)</label><input id="f-hl" value="${esc(nar.highlight_color || vis.caption_highlight_color || '#E51A2E')}"></div>
+            <div class="field"><label>Estilo Visual (prompts de imagem)</label><textarea id="f-style">${esc(vis.style || '')}</textarea></div>
+            <div class="field"><label>Origem das Imagens</label>
+              <select id="f-img-src">
+                <option value="ai" ${vis.image_source === 'ai' ? 'selected' : ''}>100% IA Generativa</option>
+                <option value="mixed" ${vis.image_source === 'mixed' ? 'selected' : ''}>Misto (Fotos Reais + IA)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Conteúdo, Tom & Briefing</h3>
+            <div class="field"><label>Tom de Voz</label><input id="f-tone" value="${esc(p.voice?.tone || '')}"></div>
+            <div class="field"><label>Pilares de Conteúdo (vírgula)</label><input id="f-pillars" value="${esc((p.content?.pillars || []).join(', '))}"></div>
+            <div class="field"><label>Termos Proibidos (vírgula)</label><input id="f-banned" value="${esc((p.content?.banned_terms || []).join(', '))}"></div>
+            <div class="field"><label>Hashtags Base (vírgula)</label><input id="f-tags" value="${esc((p.hashtags_base || []).join(', '))}"></div>
+            <div class="field"><label>Links Oficiais (chave=url, 1 por linha)</label><textarea id="f-links">${esc(linksStr)}</textarea></div>
+          </div>
+        </div>
+        ${contact.summary ? `<div class="panel" style="margin-top:14px;"><h3>Briefing enviado pelo cliente</h3><div style="font-size:13px;color:#334155;line-height:1.5;">${esc(contact.summary)}<br><small style="color:#64748B;">Instagram: ${esc(contact.instagram || '-')} | Site: ${esc(contact.website || '-')} | Contato: ${esc(contact.contact_name || '-')} (${esc(contact.contact_phone || '-')})</small></div></div>` : ''}
+      </div>
+
+      <!-- TAB 1: Assets -->
+      <div class="tab-pane" id="pane-1">
+        <div class="grid2">
+          <div class="panel">
+            <h3>Enviar Novo Asset (/srv/social/${esc(c.slug)}/)</h3>
+            <div class="field"><label>Tipo de Asset</label>
+              <select id="up-kind">
+                <option value="logo|brand">Logo Oficial (.png → brand/)</option>
+                <option value="font|brand">Fonte da Marca (.ttf/.otf → brand/)</option>
+                <option value="audio|audio">Trilha de Fundo (.mp3 → audio/)</option>
+                <option value="photo|photos">Foto Real de Produto (.jpg/.png → photos/)</option>
+              </select>
+            </div>
+            <div class="field"><label>Arquivo (máx. 10 MB)</label><input id="up-file" type="file"></div>
+            <button class="btn btn-red" id="up-btn" onclick="uploadAsset()">Enviar Arquivo para VPS</button>
+          </div>
+          <div class="panel">
+            <h3>Assets Cadastrados (${assets.length})</h3>
+            ${assets.length ? assets.map(a => `
+              <div class="asset-row">
+                <div><strong>[${esc(a.kind)}]</strong> ${esc(a.path)}</div>
+                <span class="badge ${a.approved ? 'b-green' : 'b-amber'}">${a.approved ? 'Aprovado' : 'Pendente'}</span>
+              </div>
+            `).join('') : '<div style="font-size:13px;color:#64748B;">Nenhum asset enviado ainda.</div>'}
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Narração & Vídeo -->
+      <div class="tab-pane" id="pane-2">
+        <div class="grid2">
+          <div class="panel">
+            <h3>Narração Edge TTS</h3>
+            <label class="toggle-row"><input id="f-nar-en" type="checkbox" ${nar.enabled !== false ? 'checked' : ''}> Ativar Narração + Legendas Dinâmicas (.ass)</label>
+            <div class="field"><label>Voz Neural (PT-BR)</label>
+              <select id="f-voice">
+                <option value="pt-BR-AntonioNeural" ${nar.voice === 'pt-BR-AntonioNeural' ? 'selected' : ''}>pt-BR-AntonioNeural (Masculina firme)</option>
+                <option value="pt-BR-FranciscaNeural" ${nar.voice === 'pt-BR-FranciscaNeural' ? 'selected' : ''}>pt-BR-FranciscaNeural (Feminina natural)</option>
+                <option value="pt-BR-ThalitaMultilingualNeural" ${nar.voice === 'pt-BR-ThalitaMultilingualNeural' ? 'selected' : ''}>pt-BR-ThalitaMultilingualNeural (Feminina moderna)</option>
+              </select>
+            </div>
+            <div class="field"><label>Velocidade da Fala</label><input id="f-rate" value="${esc(nar.rate || '+4%')}"></div>
+            <div class="field"><label>Mapa de Pronúncia (Palavra=Pronúncia, separado por vírgula)</label><input id="f-pron" value="${esc(pronPairs)}" placeholder="XGreat=Éx Grêit, OS=Ó Ésse, Food=Fud"></div>
+          </div>
+
+          <div class="panel">
+            <h3>Edição FFmpeg</h3>
+            <div class="field"><label>Transição entre Cenas</label>
+              <select id="f-trans">
+                ${['slideleft','smoothleft','fade','wipeleft','dissolve'].map(t => `<option value="${t}" ${(vid.transition || 'slideleft') === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field"><label>Volume da Trilha sob Narração (0.05 a 0.30)</label><input id="f-vol" type="number" step="0.01" value="${esc(vid.audio?.volume ?? 0.14)}"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Instagram & Limites -->
+      <div class="tab-pane" id="pane-3">
+        <div class="grid2">
+          <div class="panel">
+            <h3>Publicação (Windsor.ai)</h3>
+            <div class="field"><label>Windsor Account ID (Instagram Business)</label><input id="f-windsor" value="${esc(c.windsor_account_ref || pub.windsor_account_ref || '')}" placeholder="Ex.: 17841436660858906"></div>
+            <label class="toggle-row"><input id="f-active" type="checkbox" ${c.active ? 'checked' : ''}> Cliente Ativo</label>
+            <label class="toggle-row"><input id="f-paused" type="checkbox" ${c.paused ? 'checked' : ''}> Pausar Automações</label>
+            <label class="toggle-row"><input id="f-trial" type="checkbox" ${pub.trial_mode ? 'checked' : ''}> Trial Reels Mode (requer seguidores mínimos no IG)</label>
+          </div>
+          <div class="panel">
+            <h3>Limites & Orçamento</h3>
+            <div class="field"><label>Máximo de Posts por Dia</label><input id="f-maxday" type="number" value="${esc(lim.max_posts_per_day || 2)}"></div>
+            <div class="field"><label>Orçamento Mensal (USD)</label><input id="f-budget" type="number" step="1" value="${esc(lim.monthly_budget_usd || 30)}"></div>
+            <div class="field"><label>Teto de Custo por Job (USD)</label><input id="f-jobcap" type="number" step="0.1" value="${esc(lim.max_cost_per_job_usd || 1.5)}"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ed-foot">
+      <div style="font-size:12px;color:#64748B;">Salvar cria automaticamente <strong>brand_profiles v${(c.profile_version || 1) + 1}</strong> (versões anteriores ficam preservadas).</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-out" onclick="triggerTestReel()">▶ Gerar Reel de Teste</button>
+        <button class="btn btn-red" id="save-btn" onclick="saveProfile()">Salvar Alterações (v${(c.profile_version || 1) + 1})</button>
+      </div>
+    </div>
+  `;
+}
+
+function switchTab(idx, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pane-' + idx).classList.add('active');
+}
+
+function parseList(val) {
+  return String(val || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function parseMap(val, sep) {
+  const out = {};
+  for (const part of String(val || '').split(sep)) {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      if (k && v) out[k] = v;
+    }
+  }
+  return out;
+}
+
+async function saveProfile() {
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try {
+    const base = JSON.parse(JSON.stringify(selectedDetail.profile || {}));
+    base.visual = Object.assign({}, base.visual, {
+      palette: parseList(document.getElementById('f-palette').value),
+      caption_highlight_color: document.getElementById('f-hl').value.trim() || '#E51A2E',
+      style: document.getElementById('f-style').value.trim(),
+      image_source: document.getElementById('f-img-src').value
+    });
+    base.voice = Object.assign({}, base.voice, { tone: document.getElementById('f-tone').value.trim() });
+    base.content = Object.assign({}, base.content, {
+      pillars: parseList(document.getElementById('f-pillars').value),
+      banned_terms: parseList(document.getElementById('f-banned').value),
+      links: parseMap(document.getElementById('f-links').value, '\n')
+    });
+    base.hashtags_base = parseList(document.getElementById('f-tags').value);
+    base.video = Object.assign({}, base.video, {
+      transition: document.getElementById('f-trans').value,
+      audio: Object.assign({}, base.video?.audio, { volume: Number(document.getElementById('f-vol').value || 0.14) }),
+      narration: {
+        enabled: document.getElementById('f-nar-en').checked,
+        provider: 'edge-tts',
+        voice: document.getElementById('f-voice').value,
+        rate: document.getElementById('f-rate').value.trim() || '+4%',
+        pitch: '+0Hz',
+        caption_style: 'ass_karaoke',
+        highlight_color: document.getElementById('f-hl').value.trim() || '#E51A2E',
+        pronunciation_map: parseMap(document.getElementById('f-pron').value, ',')
+      }
+    });
+    const windsorRef = document.getElementById('f-windsor').value.trim();
+    base.publishing = Object.assign({}, base.publishing, {
+      platform: 'instagram',
+      share_to_feed: true,
+      windsor_account_ref: windsorRef || 'PENDENTE',
+      trial_mode: document.getElementById('f-trial').checked
+    });
+    base.limits = Object.assign({}, base.limits, {
+      max_posts_per_day: Number(document.getElementById('f-maxday').value || 2),
+      monthly_budget_usd: Number(document.getElementById('f-budget').value || 30),
+      max_cost_per_job_usd: Number(document.getElementById('f-jobcap').value || 1.5)
+    });
+
+    await apiCall('save_profile', {
+      client_slug: selectedDetail.slug,
+      active: document.getElementById('f-active').checked,
+      paused: document.getElementById('f-paused').checked,
+      windsor_account_ref: windsorRef,
+      profile: base
+    });
+    toast('Perfil salvo em nova versão com sucesso!');
+    await loadClients();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function approveClient() {
+  if (!confirm(`Aprovar e ativar o cliente "${selectedDetail.name}"?`)) return;
+  try {
+    await apiCall('approve_onboarding', { client_slug: selectedDetail.slug });
+    toast('Cliente aprovado e ativado!');
+    await loadClients();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function uploadAsset() {
+  const f = document.getElementById('up-file').files[0];
+  if (!f) { toast('Selecione um arquivo primeiro.', true); return; }
+  const [kind, category] = document.getElementById('up-kind').value.split('|');
+  const btn = document.getElementById('up-btn');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  try {
+    const b64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]);
+      r.onerror = rej;
+      r.readAsDataURL(f);
+    });
+    const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    await apiCall('upload_asset', {
+      client_slug: selectedDetail.slug,
+      kind, category, filename: safeName, content_b64: b64
+    });
+    toast(`Asset ${safeName} enviado com sucesso!`);
+    await selectClient(selectedDetail.slug);
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enviar Arquivo para VPS';
+  }
+}
+
+async function triggerTestReel() {
+  const theme = prompt(`Tema do Reel de teste para ${selectedDetail.name} (deixe vazio para automático):`, '');
+  if (theme === null) return;
+  try {
+    await apiCall('trigger_test_reel', { client_slug: selectedDetail.slug, theme: theme.trim() });
+    toast('Pipeline W1 disparado! A prévia chegará no Telegram.');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function openNewClient() {
+  const name = prompt('Nome do novo cliente:');
+  if (!name) return;
+  const slug = prompt('Slug (somente letras minúsculas, números e hífen):', name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+  if (!slug) return;
+  try {
+    await apiCall('create_client', { name: name.trim(), slug: slug.trim() });
+    toast(`Cliente ${name} criado!`);
+    selectedClient = slug.trim();
+    await loadClients();
+  } catch (e) { toast(e.message, true); }
+}
+
+// Auto-login se já houver token na sessão
+if (ADMIN_TOKEN) {
+  document.getElementById('api-url').value = API_URL;
+  document.getElementById('login-wrap').style.display = 'none';
+  loadClients().catch(() => {
+    document.getElementById('login-wrap').style.display = 'flex';
+  });
+}
+</script>
+</body>
+</html>
