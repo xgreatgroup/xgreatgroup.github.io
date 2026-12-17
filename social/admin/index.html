@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Painel Admin — XGreat Social Automation</title>
+<title>Administração de Publicações — XGreat</title>
+<link rel="icon" type="image/png" href="/favicon.png?v=4">
 <style>
   :root {
     --bg: #F1F5F9; --dark: #0B0B0F; --red: #E51A2E; --cyan: #00D4FF;
@@ -29,8 +30,8 @@
     width: 240px; background: var(--dark); color: #CBD5E1; display: flex; flex-direction: column;
     padding: 20px 14px; border-right: 1px solid #1E293B; flex-shrink: 0;
   }
-  .logo { color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 10px; padding: 6px 10px 20px; border-bottom: 1px solid #1E293B; margin-bottom: 16px; }
-  .logo-sq { width: 12px; height: 12px; border-radius: 3px; background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .logo { color: #fff; font-weight: 800; font-size: 14px; line-height: 1.25; display: flex; align-items: center; gap: 10px; padding: 6px 8px 18px; border-bottom: 1px solid #1E293B; margin-bottom: 16px; }
+  .logo-img { width: 30px; height: 30px; border-radius: 6px; object-fit: contain; flex-shrink: 0; }
   .nav-item {
     padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
     display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; color: #94A3B8;
@@ -151,15 +152,11 @@
 <!-- Login Modal -->
 <div id="login-wrap" class="login-wrap">
   <div class="login-card">
-    <h1><span class="logo-sq"></span> XGreat Admin</h1>
-    <p>Informe seu token de administrador para conectar à API do n8n. O token fica salvo apenas nesta aba (<code>sessionStorage</code>).</p>
+    <h1><img class="logo-img" src="/favicon.png?v=4" alt="XGreat"> Administração de Publicações</h1>
+    <p>Informe a senha de administrador para gerenciar os clientes, marcas e publicações.</p>
     <div class="field">
-      <label for="api-url">URL do Webhook Admin (n8n)</label>
-      <input id="api-url" type="url" value="https://antigravity-project-n8n.yeb6bs.easypanel.host/webhook/social/admin">
-    </div>
-    <div class="field">
-      <label for="admin-token">ADMIN_TOKEN *</label>
-      <input id="admin-token" type="password" placeholder="Cole seu token Bearer de administrador">
+      <label for="admin-token">Senha do Administrador *</label>
+      <input id="admin-token" type="password" autocomplete="current-password" placeholder="Digite a senha do administrador">
     </div>
     <div id="login-err" style="color:#B91C1C;font-size:12px;margin-bottom:10px;display:none;"></div>
     <button id="login-btn" class="btn btn-red" style="width:100%;">Entrar no Painel →</button>
@@ -168,7 +165,7 @@
 
 <!-- Sidebar -->
 <aside class="sidebar">
-  <div class="logo"><div class="logo-sq"></div> XGREAT ADMIN</div>
+  <div class="logo"><img class="logo-img" src="/favicon.png?v=4" alt="XGreat"><span>Administração de Publicações</span></div>
   <div class="nav-item active" data-filter="all" onclick="setFilter('all', this)">
     <span>Todos os Clientes</span><span id="cnt-all" class="pill gray">0</span>
   </div>
@@ -179,12 +176,12 @@
     <span>Clientes Ativos</span><span id="cnt-active" class="pill gray">0</span>
   </div>
   <div class="nav-item" onclick="loadClients()"><span>↻ Recarregar Dados</span></div>
-  <div class="nav-item" onclick="logout()"><span>⏻ Sair / Trocar Token</span></div>
+  <div class="nav-item" onclick="logout()"><span>⏻ Sair / Trocar Senha</span></div>
 
   <div class="sidebar-foot">
-    <div>Backend: <strong>n8n Webhook API</strong></div>
+    <div><strong>Administração de Publicações</strong></div>
     <div style="margin-top:4px;">Status: <span class="status-ok">● Conectado</span></div>
-    <div style="margin-top:4px;">Host: xgreat.com.br</div>
+    <div style="margin-top:4px;">xgreat.com.br</div>
   </div>
 </aside>
 
@@ -213,7 +210,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
-let API_URL = sessionStorage.getItem('xg_admin_url') || 'https://antigravity-project-n8n.yeb6bs.easypanel.host/webhook/social/admin';
+const API_URL = 'https://antigravity-project-n8n.yeb6bs.easypanel.host/webhook/social/admin';
 let ADMIN_TOKEN = sessionStorage.getItem('xg_admin_token') || '';
 let allClients = [];
 let currentFilter = 'all';
@@ -239,7 +236,7 @@ async function apiCall(action, payload = {}) {
     body: JSON.stringify({ action, ...payload })
   });
   if (resp.status === 401 || resp.status === 403) {
-    throw new Error('Token inválido ou sem permissão (401/403).');
+    throw new Error('Senha do administrador inválida (401/403).');
   }
   const text = await resp.text();
   let data = {};
@@ -248,18 +245,16 @@ async function apiCall(action, payload = {}) {
   return data;
 }
 
-document.getElementById('login-btn').addEventListener('click', async () => {
-  const url = document.getElementById('api-url').value.trim();
+async function doLogin() {
   const tok = document.getElementById('admin-token').value.trim();
   const err = document.getElementById('login-err');
   err.style.display = 'none';
-  if (!tok) { err.textContent = 'Informe o ADMIN_TOKEN.'; err.style.display = 'block'; return; }
-  API_URL = url; ADMIN_TOKEN = tok;
+  if (!tok) { err.textContent = 'Informe a senha do administrador.'; err.style.display = 'block'; return; }
+  ADMIN_TOKEN = tok;
   const btn = document.getElementById('login-btn');
   btn.disabled = true; btn.textContent = 'Validando acesso...';
   try {
     await loadClients();
-    sessionStorage.setItem('xg_admin_url', API_URL);
     sessionStorage.setItem('xg_admin_token', ADMIN_TOKEN);
     document.getElementById('login-wrap').style.display = 'none';
   } catch (e) {
@@ -268,6 +263,11 @@ document.getElementById('login-btn').addEventListener('click', async () => {
   } finally {
     btn.disabled = false; btn.textContent = 'Entrar no Painel →';
   }
+}
+
+document.getElementById('login-btn').addEventListener('click', doLogin);
+document.getElementById('admin-token').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') doLogin();
 });
 
 function logout() {
@@ -384,7 +384,7 @@ function renderEditor() {
       <div class="tab active" onclick="switchTab(0, this)">Perfil & Marca</div>
       <div class="tab" onclick="switchTab(1, this)">Assets & Arquivos (${assets.length})</div>
       <div class="tab" onclick="switchTab(2, this)">Narração & Vídeo</div>
-      <div class="tab" onclick="switchTab(3, this)">Instagram & Limites</div>
+      <div class="tab" onclick="switchTab(3, this)">Canais & Limites</div>
     </div>
 
     <div class="ed-body">
@@ -480,22 +480,30 @@ function renderEditor() {
         </div>
       </div>
 
-      <!-- TAB 3: Instagram & Limites -->
+      <!-- TAB 3: Canais & Limites -->
       <div class="tab-pane" id="pane-3">
         <div class="grid2">
           <div class="panel">
-            <h3>Publicação (Windsor.ai)</h3>
+            <h3>Publicação (Instagram / Windsor.ai)</h3>
             <div class="field"><label>Windsor Account ID (Instagram Business)</label><input id="f-windsor" value="${esc(c.windsor_account_ref || pub.windsor_account_ref || '')}" placeholder="Ex.: 17841436660858906"></div>
             <label class="toggle-row"><input id="f-active" type="checkbox" ${c.active ? 'checked' : ''}> Cliente Ativo</label>
             <label class="toggle-row"><input id="f-paused" type="checkbox" ${c.paused ? 'checked' : ''}> Pausar Automações</label>
             <label class="toggle-row"><input id="f-trial" type="checkbox" ${pub.trial_mode ? 'checked' : ''}> Trial Reels Mode (requer seguidores mínimos no IG)</label>
           </div>
           <div class="panel">
-            <h3>Limites & Orçamento</h3>
+            <h3>Aprovação no Telegram (Bot Oficial XGreat)</h3>
+            <div class="field"><label>Chat ID do Grupo / Aprovador no Telegram</label><input id="f-tg-chat" value="${esc(c.approver?.telegram_chat_id || '')}" placeholder="Ex.: -1004465112596"></div>
+            <div class="field"><label>Nome do Grupo ou Responsável</label><input id="f-tg-name" value="${esc(c.approver?.name || '')}" placeholder="Ex.: Grupo Aprovação Bella Massa"></div>
+            <div style="font-size:11px;color:#64748B;line-height:1.45;">Usa o mesmo bot oficial da XGreat. Basta adicionar o bot como administrador no grupo do cliente e informar o Chat ID acima.</div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:14px;">
+          <h3>Limites & Orçamento</h3>
+          <div class="grid2">
             <div class="field"><label>Máximo de Posts por Dia</label><input id="f-maxday" type="number" value="${esc(lim.max_posts_per_day || 2)}"></div>
             <div class="field"><label>Orçamento Mensal (USD)</label><input id="f-budget" type="number" step="1" value="${esc(lim.monthly_budget_usd || 30)}"></div>
-            <div class="field"><label>Teto de Custo por Job (USD)</label><input id="f-jobcap" type="number" step="0.1" value="${esc(lim.max_cost_per_job_usd || 1.5)}"></div>
           </div>
+          <div class="field" style="margin-bottom:0;"><label>Teto de Custo por Job (USD)</label><input id="f-jobcap" type="number" step="0.1" value="${esc(lim.max_cost_per_job_usd || 1.5)}"></div>
         </div>
       </div>
     </div>
@@ -584,6 +592,8 @@ async function saveProfile() {
       active: document.getElementById('f-active').checked,
       paused: document.getElementById('f-paused').checked,
       windsor_account_ref: windsorRef,
+      telegram_chat_id: document.getElementById('f-tg-chat').value.trim(),
+      approver_name: document.getElementById('f-tg-name').value.trim(),
       profile: base
     });
     toast('Perfil salvo em nova versão com sucesso!');
@@ -653,9 +663,8 @@ async function openNewClient() {
   } catch (e) { toast(e.message, true); }
 }
 
-// Auto-login se já houver token na sessão
+// Auto-login se já houver senha validada na sessão
 if (ADMIN_TOKEN) {
-  document.getElementById('api-url').value = API_URL;
   document.getElementById('login-wrap').style.display = 'none';
   loadClients().catch(() => {
     document.getElementById('login-wrap').style.display = 'flex';
